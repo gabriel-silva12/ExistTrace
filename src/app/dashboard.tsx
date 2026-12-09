@@ -3,6 +3,7 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "rea
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import TabBar from "@/components/TabBar";
 import ScreenHeader from "@/components/ScreenHeader";
+import { PrimaryButton } from "@/components/quiz-ui";
 import { useAuth } from "@/hooks/context/AuthContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -24,8 +25,11 @@ const Dashboard = () => {
         ]}
         showsVerticalScrollIndicator={false}
       >
-       <ScreenHeader saudacao="Bem-vindo" titulo={nomeExibido}>
-       </ScreenHeader>
+       <ScreenHeader
+  saudacao="Bem-vindo"
+  titulo={nomeExibido}
+  onPressAvatar={() => router.push("/ajustes/ajustes")}
+/>
         <View style={styles.sessionCard}>
           <Text style={styles.sessionTitle}>
             Terapia Cognitivo-{"\n"}Comportamental
@@ -37,19 +41,11 @@ const Dashboard = () => {
           resizeMode="cover"
         />
 
-          
-
-           {/*Não é ideal iniciar teste por essa tela senão vai chegar no banco de dados sem um id de paciente definido, undefined */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.startButton,
-              pressed && { opacity: 0.85 },
-            ]}
-            onPress={() => router.push("/selecionar-paciente")}
-          >
-            <Text style={styles.startButtonText}>Iniciar</Text>
-          </Pressable>
-          
+          <PrimaryButton
+            titulo="Iniciar sessão"
+            onPress={() => router.push("/pacientes")}
+            style={{ width: "100%" }}
+          />
 
         </View>
             
@@ -111,20 +107,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#8fbfa0",
     borderRadius: 16,
     marginBottom: 20,
-  },
-  startButton: {
-    display: "none",
-    width: "100%",
-    height: 52,
-    backgroundColor: "#3e6e82",
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  startButtonText: {
-    color: "#ffffff",
-    fontSize: 17,
-    fontWeight: "bold",
   },
   infoCard: {
     backgroundColor: "#ffffff",

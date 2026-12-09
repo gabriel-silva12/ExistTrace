@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/context/AuthContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const EMAIL_SUPORTE = "existtrace.app@gmail.com"; 
-const CRP_PROVISORIO = "CRP 00/12345";//mudar depois pra nao ficar estatico
+const CRP_PROVISORIO = "";//mudar depois pra nao ficar estatico
 const ALTURA_TABBAR = 96;
 
 function pegarIniciais(nome?: string) {
@@ -28,7 +28,7 @@ export default function Ajustes() {
   const falarComSuporte = async () => {
     const assunto = encodeURIComponent("Suporte ExistTrace");
     const corpo = encodeURIComponent(
-      `Profissional: ${perfil?.nome ?? "-"}\n}`
+      `Profissional: ${perfil?.nome ?? "-"}\n`
     );
     const url = `mailto:${EMAIL_SUPORTE}?subject=${assunto}&body=${corpo}`;
 

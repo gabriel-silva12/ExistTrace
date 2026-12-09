@@ -46,7 +46,7 @@ function validar(form: FormPerfil): Erros {
 
 export default function Configuracoes() {
   const router = useRouter();
-  const { perfil, logout, recarregarPerfil } = useAuth();
+  const { perfil, logout, atualizarPerfilLocal } = useAuth();
 
   // Perfil
   const [editando, setEditando] = useState(false);
@@ -91,20 +91,35 @@ export default function Configuracoes() {
     }
 
     setSalvando(true);
-    const { error } = await supabase
-      .from("psicologo")
-      .update({ nome: form.nome.trim() })
-      .eq("id", perfil.id);
-    setSalvando(false);
+    try {
+      const { data, error } = await supabase
+        .from("psicologo")
+        .update({ nome: form.nome.trim() })
+        .eq("id", perfil.id)
+        .select("id, nome")
+        .single();
 
-    if (error) {
-      Alert.alert("Erro ao atualizar", error.message);
-      return;
+      if (error || !data) {
+        Alert.alert(
+          "Erro ao atualizar",
+          error?.message ?? "Não foi possível atualizar o nome."
+        );
+        return;
+      }
+
+      atualizarPerfilLocal(data.nome);
+      setEditando(false);
+      Alert.alert("Pronto", "Perfil atualizado com sucesso.");
+    } catch (error) {
+      Alert.alert(
+        "Erro ao atualizar",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível atualizar o nome."
+      );
+    } finally {
+      setSalvando(false);
     }
-
-    await recarregarPerfil();
-    setEditando(false);
-    Alert.alert("Pronto", "Perfil atualizado com sucesso.");
   };
 
   const confirmarExclusao = () => {
