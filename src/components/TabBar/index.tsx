@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import type { ComponentProps } from "react";
-import { useRouter } from "expo-router";
 import {
   Alert,
   Animated,
@@ -67,66 +66,61 @@ const Conteudo = ({
   </View>
 );
 
-const TabBar = ({ activeTab = "home" }: Propiedades) => {
-  const router = useRouter();
+const TabBar = ({ activeTab = "home", onChange, posicao }: Propiedades) => {
   const insets = useSafeAreaInsets();
 
-  // aba sob o dedo enquanto o gesto está ativo (null = sem toque)
-  const [hover, setHover] = useState<Aba | null>(null);
   const hoverRef = useRef<Aba | null>(null);
-  const containerRef = useRef<View>(null);
+  const containerRef = useRef<ComponentRef<typeof View>>(null);
   const geometria = useRef({ x: 0, largura: 0 });
 
-  // animação: posição e tamanho da pílula, e "quanto cada aba está ativa" (0 a 1)
-  const x = useRef(new Animated.Value(0)).current;
   const escala = useRef(new Animated.Value(1)).current;
-  const [progresso] = useState(() =>
-    abas.map((a) => new Animated.Value(a.chave === activeTab ? 1 : 0))
-  );
   const [larguraTrilho, setLarguraTrilho] = useState(0);
-  const posicionado = useRef(false);
+
+  const indiceAtivo = abas.findIndex((a) => a.chave === activeTab);
+  const posLocal = useRef(new Animated.Value(indiceAtivo)).current;
+  const pos = posicao ?? posLocal;
+
+  useEffect(() => {
+    if (posicao) return;
+    Animated.spring(posLocal, {
+      toValue: indiceAtivo,
+      damping: 18,
+      stiffness: 220,
+      mass: 0.9,
+      useNativeDriver: true,
+    }).start();
+  }, [indiceAtivo, posicao, posLocal]);
 
   const zona = larguraTrilho / abas.length;
-  const destaque = hover ?? activeTab;
-  const indiceDestaque = abas.findIndex((a) => a.chave === destaque);
-
-  // desliza a pílula e troca o cross-fade dos ícones quando o destaque muda
-  useEffect(() => {
-    if (!larguraTrilho) return;
-    const alvo = indiceDestaque * zona + MARGEM;
-
-    if (!posicionado.current) {
-      // primeira vez: já nasce no lugar certo, sem animar
-      x.setValue(alvo);
-      posicionado.current = true;
-    } else {
-      Animated.spring(x, {
-        toValue: alvo,
-        damping: 18,
-        stiffness: 220,
-        mass: 0.9,
-        useNativeDriver: true,
-      }).start();
-    }
-
-    abas.forEach((_, i) => {
-      Animated.timing(progresso[i], {
-        toValue: i === indiceDestaque ? 1 : 0,
-        duration: 160,
-        useNativeDriver: true,
-      }).start();
-    });
-  }, [indiceDestaque, larguraTrilho]);
+  const xPilula = useMemo(
+    () =>
+      pos.interpolate({
+        inputRange: abas.map((_, i) => i),
+        outputRange: abas.map((_, i) => i * zona + MARGEM),
+        extrapolate: "clamp",
+      }),
+    [pos, zona]
+  );
 
   const aoMedirTrilho = (e: LayoutChangeEvent) => {
     setLarguraTrilho(e.nativeEvent.layout.width);
   };
 
+  const aoSelecionar = (chave: Aba) => {
+    onChange(abas.findIndex((aba) => aba.chave === chave));
+  };
+
+  // o PanResponder é criado uma vez, então ele lê a versão mais recente por ref
+  const aoSelecionarRef = useRef(aoSelecionar);
+  aoSelecionarRef.current = aoSelecionar;
+
   const atualizarHover = (chave: Aba | null) => {
     if (hoverRef.current === chave) return;
     hoverRef.current = chave;
-    setHover(chave);
-    if (chave) Haptics.selectionAsync()
+    if (chave) {
+      Haptics.selectionAsync();
+      aoSelecionarRef.current(chave);
+    }
   };
 
   // a pílula "cresce" enquanto o dedo segura e volta ao soltar
@@ -145,18 +139,6 @@ const TabBar = ({ activeTab = "home" }: Propiedades) => {
       bounciness: 8,
       useNativeDriver: true,
     }).start();
-
-  const aoSelecionar = (chave: Aba) => {
-    if (chave === activeTab) return;
-
-    if (chave === "home") router.replace("/dashboard");
-    else if (chave === "pacientes") router.replace("/pacientes");
-    else router.replace("/ajustes/ajustes");
-  };
-
-  // o PanResponder é criado uma vez, então ele lê a versão mais recente por ref
-  const aoSelecionarRef = useRef(aoSelecionar);
-  aoSelecionarRef.current = aoSelecionar;
 
   const panResponder = useRef(
     PanResponder.create({
@@ -179,12 +161,9 @@ const TabBar = ({ activeTab = "home" }: Propiedades) => {
         atualizarHover(abaNaPosicao(gesture.moveX, posX, largura));
       },
 
-      // soltou o dedo: navega para a aba que estava sob ele
       onPanResponderRelease: () => {
         encolher();
-        const escolhida = hoverRef.current;
         atualizarHover(null);
-        if (escolhida) aoSelecionarRef.current(escolhida);
       },
 
       onPanResponderTerminate: () => {
@@ -209,14 +188,18 @@ const TabBar = ({ activeTab = "home" }: Propiedades) => {
               styles.pilula,
               {
                 width: zona - MARGEM * 2,
-                transform: [{ translateX: x }, { scale: escala }],
+                transform: [{ translateX: xPilula }, { scale: escala }],
               },
             ]}
           />
         )}
 
         {abas.map((aba, i) => {
-          const p = progresso[i];
+          const p = pos.interpolate({
+            inputRange: [i - 1, i, i + 1],
+            outputRange: [0, 1, 0],
+            extrapolate: "clamp",
+          });
 
           return (
             <View
