@@ -19,6 +19,7 @@ interface AuthContextData {
     cadastrarComSupabase: (nome: string, email: string, password: string) => Promise<any>
     cadastrarPaciente: (nome: string, idade: number) => Promise<any>
     recarregarPerfil: () => Promise<void>
+    atualizarPerfilLocal: (nome: string) => void
     logout: () => Promise<void>
 }
 
@@ -30,6 +31,9 @@ const AuthContext = createContext<AuthContextData>({} as AuthContextData)
 export const AuthProvider: React.FC< { children: React.ReactNode}> = ({ children }) => {
     const [perfil, setPerfil] = useState<PerfilPsicologo | null>(null)
     const [loading, setLoading] = useState(false)
+
+    const atualizarPerfilLocal = (nome: string) =>
+        setPerfil((atual) => (atual ? { ...atual, nome } : atual))
     
     const buscarPerfilDoBanco = async (userId : string, email?: string) => {
         try {
@@ -139,7 +143,7 @@ export const AuthProvider: React.FC< { children: React.ReactNode}> = ({ children
     }, [])
 
     return (
-        <AuthContext.Provider value={{ perfil, loading, loginComSupabase, cadastrarComSupabase, cadastrarPaciente, recarregarPerfil, logout }}>
+        <AuthContext.Provider value={{ perfil, loading, loginComSupabase, cadastrarComSupabase, cadastrarPaciente, recarregarPerfil, atualizarPerfilLocal, logout }}>
             {children}
         </AuthContext.Provider>
     )
