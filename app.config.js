@@ -2,7 +2,7 @@ module.exports = {
   expo: {
     name: "ExistTrace",
     slug: "ExistTrace",
-    version: "1.0.0",
+    version: "0.0.2",
     orientation: "portrait",
     scheme: "existtrace",
     userInterfaceStyle: "automatic",
@@ -19,7 +19,8 @@ module.exports = {
       "expo-image",
       "expo-web-browser",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-splash-screen"
     ],
     experiments: {
       typedRoutes: true,
